@@ -2,6 +2,7 @@
  * Runs on mapy.com. Adds our own action row (Garmin, ...) under mapy.com's
  * Save / Share / Export row, downloads the route's GPX through mapy.com's own export
  * and hands it to the background worker, which uploads it to Garmin Connect.
+ * The panel of a route saved in "My maps" gets the same row and its own export.
  * The dialog copies mapy.com's own look (Arial, green #1eae00, 12px dialog).
  */
 (() => {
@@ -105,6 +106,29 @@
     }
   }
 
+  // Stats lists of saved-path panels already asked about, one request each.
+  const checkedStats = new WeakSet();
+
+  /**
+   * Adds our action row under the stats of a saved "My maps" path panel, which
+   * has no .route-actions row. Only when the page confirms such a path is open.
+   */
+  function ensureItemButtons() {
+    if (!FLAGS.importedRoutes) return;
+    for (const stats of document.querySelectorAll("#pathcontent > ul.stats")) {
+      if (checkedStats.has(stats) || stats.nextElementSibling?.classList.contains("garsync-actions")) continue;
+      checkedStats.add(stats);
+      itemFromPage().then((item) => {
+        if (!item || !stats.isConnected || stats.nextElementSibling?.classList.contains("garsync-actions")) return;
+        ensureStyle();
+        const row = document.createElement("div");
+        row.className = "garsync-actions";
+        row.append(makeAction({ ...EXTRA_ACTIONS[0], onClick: () => openDialog(loadItem) }));
+        stats.after(row);
+      });
+    }
+  }
+
   let scheduled = false;
   new MutationObserver(() => {
     if (scheduled) return;
@@ -112,9 +136,11 @@
     requestAnimationFrame(() => {
       scheduled = false;
       ensureActionButtons();
+      ensureItemButtons();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
   ensureActionButtons();
+  ensureItemButtons();
 
   /* ---------- reading the route ---------- */
 
@@ -134,6 +160,31 @@
       }, timeoutMs);
       window.addEventListener("message", onMessage);
       window.postMessage({ garsync: "getRoute", id }, location.origin);
+    });
+  }
+
+  /**
+   * Asks the page (mapy-bridge.js) for the saved "My maps" path it currently shows.
+   *
+   * @param {number} [timeoutMs] How long to wait for the answer.
+   * @returns {Promise<{id: string, title: string, km: (number|null), trackType: string}|null>}
+   *   The open path item, or null when there is none or the page did not answer.
+   */
+  function itemFromPage(timeoutMs = 1500) {
+    return new Promise((resolve) => {
+      const id = Math.random().toString(36).slice(2);
+      const onMessage = (event) => {
+        if (event.source !== window || event.data?.garsync !== "item" || event.data.id !== id) return;
+        window.removeEventListener("message", onMessage);
+        clearTimeout(timer);
+        resolve(event.data.item || null);
+      };
+      const timer = setTimeout(() => {
+        window.removeEventListener("message", onMessage);
+        resolve(null);
+      }, timeoutMs);
+      window.addEventListener("message", onMessage);
+      window.postMessage({ garsync: "getItem", id }, location.origin);
     });
   }
 
@@ -213,6 +264,41 @@
       name: fromPage?.title || gpxName || t("defaultRouteName"),
       km: fromPage?.km ?? distanceKm(doc),
       criterion,
+    };
+  }
+
+  /**
+   * Loads the saved "My maps" path whose panel is open, through mapy.com's own
+   * path export. The GPX stays in memory, nothing is downloaded.
+   *
+   * @returns {Promise<{gpx: string, viaPoints: Array, name: string, km: number, sport: number}>}
+   * @throws {Error} With code NO_ITEM or EXPORT_FAILED.
+   */
+  async function loadItem() {
+    const item = await itemFromPage();
+    if (!item) {
+      throw Object.assign(new Error("No saved route is open in My Maps."), { code: "NO_ITEM" });
+    }
+
+    const res = await fetch(R.buildPathExportUrl(item.id, Math.random()), {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "export=gpx",
+    });
+    const text = await res.text();
+    if (!res.ok || !text.includes("<gpx")) {
+      console.info(`GarSync: export of saved path ${item.id} failed with status ${res.status}.`);
+      throw Object.assign(new Error("Mapy.com could not export the route."), { code: "EXPORT_FAILED" });
+    }
+    const doc = new DOMParser().parseFromString(text, "application/xml");
+    const gpxName = doc.querySelector("trk > name")?.textContent?.trim();
+    return {
+      gpx: text,
+      viaPoints: [],
+      name: gpxName || item.title || t("defaultRouteName"),
+      km: item.km ?? distanceKm(doc),
+      sport: R.garminSportForTrackType(item.trackType),
     };
   }
 
@@ -458,7 +544,13 @@
 
   let open = false;
 
-  async function openDialog() {
+  /**
+   * Opens the "Send to Garmin" dialog.
+   *
+   * @param {function(): Promise<Object>} [load] Loads the route to send:
+   *   loadRoute (planner) or loadItem (saved path).
+   */
+  async function openDialog(load = loadRoute) {
     if (open) return;
     open = true;
     await refreshLanguage();
@@ -849,10 +941,10 @@
     // Route (from mapy.com) and account (from Garmin Connect) load in parallel.
     loadAccount();
     try {
-      route = await loadRoute();
+      route = await load();
       nameInput.value = route.name;
       subtitle.textContent = t("routeFrom", { km: formatKm(route.km) });
-      sport = R.garminSportFor(route.criterion);
+      sport = route.sport ?? R.garminSportFor(route.criterion);
       renderChips();
       if (FLAGS.coursePoints) {
         try {
