@@ -168,5 +168,33 @@
     return gpx.slice(0, at) + wpts.join("").trimStart() + "\t" + gpx.slice(at);
   }
 
-  root.GarSyncRoute = { decodeCoords, encodePoint, toWGS84, parseRouteUrl, buildExportUrl, buildExportUrlFromParams, garminSportFor, addWaypoints };
+  /**
+   * Builds the GPX export URL (relative to the mapy.com origin) of a path saved
+   * in "My maps". id is the item id, rand a random number used by the endpoint.
+   */
+  function buildPathExportUrl(id, rand) {
+    return "/api/mapybox-export/v1/path/gpx?" + new URLSearchParams({ id: String(id), rand: String(rand) });
+  }
+
+  // mapy.com track types of saved paths -> Garmin course activity type ids.
+  // A Map, so that keys like "constructor" never hit inherited properties.
+  const TRACK_TYPE_SPORTS = new Map([
+    ["pesky", 3],
+    ["beh", 1],
+    ["nakole", 2],
+    ["ekolo", 2],
+    ["gravel", 2],
+    ["horske_kolo", 5],
+    ["silnicni_kolo", 10],
+  ]);
+
+  /**
+   * Garmin course activity type from the track type of a saved path.
+   * Unknown, empty or missing types give 3 (hiking).
+   */
+  function garminSportForTrackType(trackType) {
+    return TRACK_TYPE_SPORTS.get(trackType) ?? 3;
+  }
+
+  root.GarSyncRoute = { decodeCoords, encodePoint, toWGS84, parseRouteUrl, buildExportUrl, buildExportUrlFromParams, garminSportFor, addWaypoints, buildPathExportUrl, garminSportForTrackType };
 })(typeof globalThis !== "undefined" ? globalThis : this);

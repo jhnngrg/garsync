@@ -17,6 +17,7 @@ VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["vers
 
 # Run the tests first so a broken build never gets packaged.
 node "$EXT/test/mapy-route.test.mjs"
+node "$EXT/test/mapy-bridge.test.mjs"
 node "$EXT/test/background-modes.test.mjs"
 node "$EXT/test/i18n.test.mjs"
 for f in "$EXT"/background.js "$EXT"/content/*.js "$EXT"/lib/*.js "$EXT"/popup/*.js; do node --check "$f"; done
@@ -45,7 +46,7 @@ rm -rf "$DIST/test"
 cp -R "$DIST/chrome" "$DIST/test"
 cat > "$DIST/test/lib/flags.js" <<'FLAGS'
 (function (root) {
-  root.GarSyncFlags = { coursePoints: true, debug: true, buttonLabel: "Garmin TEST" };
+  root.GarSyncFlags = { coursePoints: true, importedRoutes: true, debug: true, buttonLabel: "Garmin TEST" };
 })(typeof globalThis !== "undefined" ? globalThis : this);
 FLAGS
 python3 - "$DIST/test/manifest.json" <<'PY'

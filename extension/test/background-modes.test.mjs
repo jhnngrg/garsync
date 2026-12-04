@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const ext = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ext = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function makeWorld({ directWorks, tabWorks = true, loggedIn = true, failAt = null, hideTabUrl = false, local = {} }) {
   const log = { tabsCreated: 0, directCalls: [], tabCalls: [], dnr: null };

@@ -5,5 +5,6 @@
 (function (root) {
   root.GarSyncFlags = {
     coursePoints: true, // via points from Mapy.com as Garmin Course Points (since 1.0.2)
+    importedRoutes: true, // send GPX routes imported into My Maps (fork)
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

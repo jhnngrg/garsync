@@ -77,6 +77,7 @@
 
       // Errors (by code)
       "error.NO_ROUTE": "No route is shown on the map. Open one in the route planner and wait until it is drawn.",
+      "error.NO_ITEM": "No saved route is open in My Maps. Open the route's detail and try again.",
       "error.EXPORT_FAILED": "Mapy.com could not export the route. Reload the page and try again.",
       "error.NO_RESPONSE": "The extension did not respond. Reload the page and try again.",
       "error.EXTENSION_RELOADED": "GarSync was updated. Reload this page to continue.",
@@ -173,6 +174,7 @@
       sessionExpired: "Přihlášení do Garmin Connect vypršelo. Přihlas se a odešli trasu znovu.",
 
       "error.NO_ROUTE": "Na mapě není zobrazená žádná trasa. Otevři ji v plánovači a počkej, až se vykreslí.",
+      "error.NO_ITEM": "V Moje Mapy není otevřená žádná uložená trasa. Otevři detail trasy a zkus to znovu.",
       "error.EXPORT_FAILED": "Mapy.com trasu nevyexportovaly. Obnov stránku a zkus to znovu.",
       "error.NO_RESPONSE": "Rozšíření neodpovědělo. Obnov stránku a zkus to znovu.",
       "error.EXTENSION_RELOADED": "GarSync byl aktualizován. Pro pokračování obnov stránku.",

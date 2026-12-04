@@ -47,5 +47,28 @@ assert.match(withWpt, /<wpt lat="50.002" lon="14.002">\s*<name>Bod 2<\/name>/);
 assert.equal((withWpt.match(/<wpt /g) || []).length, 2);
 assert.equal((withWpt.match(/<trkpt /g) || []).length, 4, "track unchanged");
 
+// Saved paths ("My maps"): export URL and sport from the track type.
+assert.equal(
+  R.buildPathExportUrl("65f000000000000000000001", "0.5"),
+  "/api/mapybox-export/v1/path/gpx?id=65f000000000000000000001&rand=0.5",
+);
+assert.equal(R.buildPathExportUrl("a&b", "0.5"), "/api/mapybox-export/v1/path/gpx?id=a%26b&rand=0.5");
+for (const [trackType, sport] of [
+  ["pesky", 3],
+  ["beh", 1],
+  ["nakole", 2],
+  ["ekolo", 2],
+  ["gravel", 2],
+  ["horske_kolo", 5],
+  ["silnicni_kolo", 10],
+  [undefined, 3],
+  ["", 3],
+  ["bezky", 3],
+  ["constructor", 3],
+  ["toString", 3],
+]) {
+  assert.equal(R.garminSportForTrackType(trackType), sport, `track type ${trackType}`);
+}
+
 console.log("mapy-route: all tests passed");
 
